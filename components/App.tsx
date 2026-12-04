@@ -114,6 +114,7 @@ function Library() {
   const [q, setQ] = useState("");
   const [type, setType] = useState<TypeFilter>("all");
   const [recent, setRecent] = useState(false);
+  const [pinnedOnly, setPinnedOnly] = useState(false);
   const [pick, setPick] = useState<{ cluster: string; sub: string | null } | null>(null);
   const [found, setFound] = useState<{ q: string; ids: Set<string> } | null>(null);
   const [view, setView] = useState<"canvas" | "list">("canvas");
@@ -187,7 +188,7 @@ function Library() {
   const hits = useMemo<Set<string> | null>(() => {
     const term = q.trim().toLowerCase();
     const tokens = term.split(/\s+/).filter(Boolean);
-    const filtering = tokens.length > 0 || type !== "all" || recent || pick !== null;
+    const filtering = tokens.length > 0 || type !== "all" || recent || pinnedOnly || pick !== null;
     if (!filtering) return null;
     const semantic = found && found.q.toLowerCase() === term ? found.ids : null;
     const cutoff = now - 30 * 86400000;
@@ -195,6 +196,7 @@ function Library() {
     for (const s of saves) {
       if (type !== "all" && s.kind !== type) continue;
       if (recent && new Date(s.created_at).getTime() < cutoff) continue;
+      if (pinnedOnly && !s.pinned) continue;
       if (pick && (clusterOf(s) !== pick.cluster || (pick.sub !== null && (s.subgroup || "") !== pick.sub))) continue;
       if (tokens.length) {
         const hay = [s.title, s.summary, s.note, s.site, s.cluster, s.subgroup, s.kind, s.tags.join(" "), s.facts.map((f) => f.label + " " + f.value).join(" ")].join(" ").toLowerCase();
@@ -204,7 +206,7 @@ function Library() {
       out.add(s.id);
     }
     return out;
-  }, [saves, q, type, recent, pick, found, now]);
+  }, [saves, q, type, recent, pinnedOnly, pick, found, now]);
 
   const focusKey = hits === null ? "all" : [...hits].sort().join(",") || "none:" + q;
   const shown = useMemo(() => (hits === null ? saves : saves.filter((s) => hits.has(s.id))), [saves, hits]);
@@ -503,7 +505,7 @@ function Library() {
     setCooking(false);
   };
 
-  const reset = () => { setQ(""); setType("all"); setRecent(false); setPick(null); canvas.current?.refit(); };
+  const reset = () => { setQ(""); setType("all"); setRecent(false); setPinnedOnly(false); setPick(null); canvas.current?.refit(); };
   const filtering = hits !== null;
   const status = !loaded ? "" : !filtering ? `${saves.length} ${saves.length === 1 ? "save" : "saves"}` : hits!.size === 0 ? "No match" : `${hits!.size} of ${saves.length}`;
   // The phone browses by group with a row of names, where the laptop has the canvas. Biggest groups first.
@@ -585,7 +587,8 @@ function Library() {
         <button type="button" className="ink save" onClick={() => setAdding((a) => !a)}>Save</button>
         {phone && (
           <nav className="chips" aria-label="Groups">
-            <button type="button" className={pick === null ? "on" : ""} onClick={() => setPick(null)}>All</button>
+            <button type="button" className={pick === null && !pinnedOnly ? "on" : ""} onClick={() => { setPick(null); setPinnedOnly(false); }}>All</button>
+            <button type="button" className={pinnedOnly ? "on" : ""} aria-pressed={pinnedOnly} onClick={() => setPinnedOnly((p) => !p)}>Pinned</button>
             {groupNames.map((g) => (
               <button key={g} type="button" className={pick?.cluster === g ? "on" : ""} onClick={() => { setQ(""); setPick(pick?.cluster === g ? null : { cluster: g, sub: null }); }}>{g}</button>
             ))}
@@ -638,6 +641,7 @@ function Library() {
             <button key={t} type="button" className={type === t ? "on" : ""} onClick={() => setType(t)}>{label}</button>
           ))}
           <button type="button" className={recent ? "on" : ""} onClick={() => setRecent((r) => !r)}>Last 30 days</button>
+          <button type="button" className={pinnedOnly ? "on" : ""} aria-pressed={pinnedOnly} onClick={() => setPinnedOnly((p) => !p)}>Pinned</button>
         </div>
         <div className="bar" style={{ visibility: view === "canvas" ? "visible" : "hidden" }}>
           <button type="button" className="round" aria-label="Zoom out" onClick={() => canvas.current?.zoomBy(1 / 1.35)}>−</button>
@@ -733,7 +737,7 @@ function Library() {
           {!opened.id.startsWith("temp-") && (
             <>
               <button type="button" className={opened.pinned ? "ink" : "pill-btn"} aria-pressed={opened.pinned} onClick={() => pin(opened)}>{opened.pinned ? "Pinned" : "Pin"}</button>
-              {opened.pinned && <p className="meta">Pinned. Tidy will not move this save.</p>}
+              {opened.pinned && <p className="meta">Pinned. Find it under Pinned. Tidy will not move it.</p>}
             </>
           )}
           {!opened.id.startsWith("temp-") && (

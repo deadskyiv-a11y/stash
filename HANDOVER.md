@@ -129,7 +129,7 @@ in the repository, never echo it, never commit it.
   English whatever language the item is in, and keeps names as they are.
 - A long caption is never used as the title. Only its first line is passed as the working title.
 - "Move to a group" in the side panel files a save by hand and pins it.
-- **Pin** keeps a save in its group. Tidy and re-reads never re-file a pinned save.
+- **Pin** keeps a save in its group. Tidy and re-reads never re-file a pinned save. The **Pinned** button (bottom bar on the laptop, a chip on the phone) shows only pinned saves. Added 4 Dec 2026, not yet tried on the live site. A save moved by hand is pinned too, so it shows there as well.
 - **Tidy** (beside "See all") asks the AI to merge duplicate groups and rehome Unsorted saves,
   moving as little as possible. One AI call over the newest 400 unpinned saves.
 - Sub-groups show only once a group has 6 or more saves, and only for sub-groups of 2 or more.
